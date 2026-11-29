@@ -181,6 +181,16 @@ def revogar_consentimento(request: HttpRequest, pk: int) -> HttpResponse:
     consentimento = get_object_or_404(
         RegistroConsentimento, pk=pk, usuario=request.user
     )
+    # Os termos de uso sao a base para usar o sistema: nao se revogam por aqui.
+    # Para retirar esse consentimento o titular exclui a conta (LGPD art. 18, VI).
+    # Esconder so o botao nao basta: um POST direto passaria, por isso a checagem no servidor.
+    if consentimento.finalidade == RegistroConsentimento.Finalidade.TERMOS_USO:
+        messages.warning(
+            request,
+            'Os Termos de Uso não podem ser revogados por aqui. '
+            'Para retirar esse consentimento, exclua sua conta.'
+        )
+        return redirect('lgpd:meus_consentimentos')
     consentimento.revogar()
 
     SolicitacaoTitular.objects.create(

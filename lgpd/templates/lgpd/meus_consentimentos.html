@@ -5,7 +5,7 @@
 {% block content %}
   <h1>Meus consentimentos</h1>
   <p>Aqui você vê todos os consentimentos que já deu no Nivela e pode revogar os que quiser.</p>
-  <p class="text-muted small">Revogar o consentimento aos Termos de Uso não apaga sua conta nem seus dados — isso é feito separadamente, pela funcionalidade de exclusão (item 4.10).</p>
+  <p class="text-muted small">Os Termos de Uso são a base para você usar o Nivela, por isso não há botão de revogar para eles. Para retirar esse consentimento, exclua sua conta: seus dados pessoais são eliminados e você recebe um protocolo de atendimento.</p>
 
   <table class="table">
     <thead>
@@ -34,10 +34,14 @@
         <td>{{ consentimento.data_revogacao|default:"-" }}</td>
         <td>
           {% if consentimento.concedido %}
-          <form method="post" action="{% url 'lgpd:revogar_consentimento' consentimento.pk %}">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-danger">Revogar</button>
-          </form>
+            {% if consentimento.finalidade == 'termos_uso' %}
+              <a href="{% url 'lgpd:excluir_conta' %}" class="btn btn-sm btn-outline-danger">Excluir conta para retirar</a>
+            {% else %}
+              <form method="post" action="{% url 'lgpd:revogar_consentimento' consentimento.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Revogar</button>
+              </form>
+            {% endif %}
           {% endif %}
         </td>
       </tr>
