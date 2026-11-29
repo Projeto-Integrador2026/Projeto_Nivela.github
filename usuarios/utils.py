@@ -1,22 +1,28 @@
-"""Funções de apoio para o log de autenticação (item 5.1)."""
+"""Funções de apoio para o log de autenticação (item 5.1) e para o django-axes (item 7)."""
 
 
 def obter_ip_cliente(request):
-    """Descobre o IP de quem está fazendo a requisição.
+    """Descobre o IP de quem está fazendo a requisição, sem confiar em cabeçalho forjável.
 
-    Em produção (Render), a aplicação fica atras de um proxy reverso,
-    entao o IP real de quem acessa vem no cabecalho HTTP_X_FORWARDED_FOR,
-    e nao em REQUEST.META['REMOTE_ADDR'] (que traria o IP do proprio
-    proxy). Localmente esse cabecalho nao existe, entao cai no
-    REMOTE_ADDR normal.
+    Ordem de confiança:
+    1. CF-Connecting-IP: a borda (Cloudflare, na frente do Render) sobrescreve
+       esse cabeçalho com o IP real de quem conectou, então o cliente não
+       consegue falsificá-lo quando a requisição passa pela borda.
+    2. REMOTE_ADDR: IP da conexão TCP. Em desenvolvimento local é o IP do
+       próprio navegador.
+
+    X-Forwarded-For NÃO é usado: o cliente pode enviar esse cabeçalho com
+    qualquer valor e o proxy apenas acrescenta o IP dele ao final, então o
+    primeiro item da lista é controlado por quem ataca.
+
+    Esta função é a fonte única do IP: o log de autenticação e o django-axes
+    (AXES_CLIENT_IP_CALLABLE) usam o mesmo valor.
     """
     if request is None:
         return None
 
-    encaminhado_por = request.META.get('HTTP_X_FORWARDED_FOR')
-    if encaminhado_por:
-        # O cabecalho pode conter uma lista "cliente, proxy1, proxy2..."
-        # separada por virgula; o primeiro IP e o do cliente original.
-        return encaminhado_por.split(',')[0].strip()
+    ip_borda = request.META.get('HTTP_CF_CONNECTING_IP')
+    if ip_borda:
+        return ip_borda.strip()
 
     return request.META.get('REMOTE_ADDR')
