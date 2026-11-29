@@ -187,12 +187,12 @@ AXES_USERNAME_CALLABLE = 'usuarios.axes_utils.obter_username_login'
 # Ocultação de dados sensíveis na tabela de tentativas (Minimização LGPD)
 AXES_SENSITIVE_PARAMETERS = ['username', 'ip_address', 'auth-username', 'auth-password']
 
-# Leitura do IP real do cliente repassado pelo proxy do Cloudflare/Render (A-05)
-AXES_IPWARE_META_PRECEDENCE_ORDER = [
-    'HTTP_CF_CONNECTING_IP',
-    'HTTP_X_FORWARDED_FOR',
-    'REMOTE_ADDR',
-]
+# IP do cliente: fonte única em usuarios.utils.obter_ip_cliente (item 7).
+# Usa CF-Connecting-IP (sobrescrito pela borda) ou REMOTE_ADDR e ignora
+# X-Forwarded-For, que o cliente consegue forjar. O axes e o log de
+# autenticação passam a registrar o mesmo IP.
+AXES_CLIENT_IP_CALLABLE = 'usuarios.utils.obter_ip_cliente'
+
 AXES_LOWER_CASE_USERNAME = True   # Beatriz@x.com e beatriz@x.com contam como a mesma conta
 AXES_RESET_ON_SUCCESS = True      # login completo zera as falhas anteriores
 AXES_LOCKOUT_TEMPLATE = 'bloqueado.html'
