@@ -84,9 +84,27 @@ class DireitosDoTitularTests(TestCase):
     def test_revogar_registra_solicitacao_de_revogacao(self):
         from lgpd.models import RegistroConsentimento
         c = RegistroConsentimento.objects.create(
-            usuario=self.usuario, finalidade="termos_uso", versao_termo="1.0")
+            usuario=self.usuario, finalidade="telefone", versao_termo="1.0")
         self.client.post(f"/meus-dados/consentimentos/{c.pk}/revogar/")
         self.assertTrue(SolicitacaoTitular.objects.filter(tipo="revogacao").exists())
+
+    def test_termos_de_uso_nao_podem_ser_revogados_por_post_direto(self):
+        from lgpd.models import RegistroConsentimento
+        c = RegistroConsentimento.objects.create(
+            usuario=self.usuario, finalidade="termos_uso", versao_termo="1.0")
+        resposta = self.client.post(f"/meus-dados/consentimentos/{c.pk}/revogar/")
+        c.refresh_from_db()
+        self.assertEqual(resposta.status_code, 302)
+        self.assertTrue(c.concedido)
+        self.assertFalse(SolicitacaoTitular.objects.filter(tipo="revogacao").exists())
+
+    def test_tela_de_consentimentos_oferece_exclusao_para_os_termos(self):
+        from lgpd.models import RegistroConsentimento
+        RegistroConsentimento.objects.create(
+            usuario=self.usuario, finalidade="termos_uso", versao_termo="1.0")
+        resposta = self.client.get("/meus-dados/consentimentos/")
+        self.assertContains(resposta, "Excluir conta para retirar")
+        self.assertNotContains(resposta, "/revogar/")
  
     def test_excluir_conta_apaga_usuario_e_rastros_do_axes(self):
         AccessAttempt.objects.create(
@@ -97,4 +115,3 @@ class DireitosDoTitularTests(TestCase):
         self.assertEqual(AccessAttempt.objects.filter(username="b@example.com").count(), 0)
         # o protocolo anonimo sobrevive a exclusao
         self.assertTrue(SolicitacaoTitular.objects.filter(tipo="exclusao", usuario=None).exists())
- 
